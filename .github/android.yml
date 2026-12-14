@@ -23,14 +23,27 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install dependencies and apply patches
+      - name: Install dependencies
         run: npm install --no-audit --no-fund
+
+      - name: Disable KSP in AsyncStorage for build
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = "node_modules/@react-native-async-storage/async-storage/android/build.gradle";
+            if (fs.existsSync(path)) {
+              let content = fs.readFileSync(path, "utf8");
+              content = content.replace(/id\s+["\x27]com\.google\.devtools\.ksp["\x27].*/g, "// disabled ksp");
+              content = content.replace(/apply\s+plugin:\s*["\x27]com\.google\.devtools\.ksp["\x27].*/g, "// disabled ksp");
+              fs.writeFileSync(path, content);
+            }
+          '
 
       - name: Build Debug APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug -x kspDebugKotlin -x kspReleaseKotlin
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
