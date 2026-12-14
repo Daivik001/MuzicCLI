@@ -26,39 +26,6 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Disable AsyncStorage Next/KSP
-        run: |
-          node -e '
-            const fs = require("fs");
-            const path = require("path");
-
-            // 1. Set AsyncStorage_next_useNextStorage=false in android/gradle.properties
-            const propsPath = "android/gradle.properties";
-            if (fs.existsSync(propsPath)) {
-              let props = fs.readFileSync(propsPath, "utf8");
-              props = props.replace(/^AsyncStorage_.*$/gm, "");
-              props += "\nAsyncStorage_next_useNextStorage=false\n";
-              fs.writeFileSync(propsPath, props);
-            }
-
-            // 2. Strip KSP from any gradle/kts files inside @react-native-async-storage/async-storage
-            const rootDir = "node_modules/@react-native-async-storage/async-storage";
-            function walk(dir) {
-              if (!fs.existsSync(dir)) return;
-              for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-                const full = path.join(dir, entry.name);
-                if (entry.isDirectory()) walk(full);
-                else if (entry.name.endsWith(".gradle") || entry.name.endsWith(".gradle.kts")) {
-                  let text = fs.readFileSync(full, "utf8");
-                  text = text.replace(/.*devtools\.ksp.*/g, "// disabled ksp");
-                  text = text.replace(/.*ksp\(.*/g, "// disabled ksp");
-                  fs.writeFileSync(full, text);
-                }
-              }
-            }
-            walk(rootDir);
-          '
-
       - name: Build Debug APK
         run: |
           cd android
