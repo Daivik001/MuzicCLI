@@ -1,0 +1,24 @@
+diff --git a/node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/module/MusicModule.kt b/node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/module/MusicModule.kt
+index b2409a0..11ee4f1 100644
+--- a/node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/module/MusicModule.kt
++++ b/node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/module/MusicModule.kt
+@@ -549,6 +549,8 @@ class MusicModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
+         } else {
+             callback.resolve(null)
+         }
++
++        callback.resolve(Arguments.fromBundle(musicService.tracks[index].originalItem ?: Bundle()))
+     }
+ 
+     @ReactMethod
+@@ -588,6 +590,10 @@ class MusicModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
+                 musicService.tracks[musicService.getCurrentTrackIndex()].originalItem
+             )
+         )
++
++        Arguments.fromBundle(
++    musicService.tracks[musicService.getCurrentTrackIndex()].originalItem ?: Bundle()
++)
+     }
+ 
+     @ReactMethod
