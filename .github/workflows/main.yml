@@ -118,6 +118,26 @@ jobs:
             console.log("Updated AndroidManifest.xml for MusicService tools:replace");
           '
 
+      - name: Patch @react-native/gradle-plugin kotlin.jvm plugin
+        run: |
+          node -e '
+            const fs = require("fs");
+            const target = "node_modules/@react-native/gradle-plugin/build.gradle.kts";
+            if (!fs.existsSync(target)) {
+              console.error("build.gradle.kts not found at", target);
+              process.exit(1);
+            }
+            const lines = fs.readFileSync(target, "utf8").split(/\r?\n/);
+            const patched = lines.map(line => {
+              if (line.includes("org.jetbrains.kotlin.jvm") && line.includes("2.3.21")) {
+                return line.replace(/version\s+["'\'']2\.3\.21["'\'']\s*,?\s*/, "");
+              }
+              return line;
+            });
+            fs.writeFileSync(target, patched.join("\n"));
+            console.log("Updated kotlin.jvm plugin declaration in @react-native/gradle-plugin/build.gradle.kts");
+          '
+
       - name: Build Debug APK
         run: |
           cd android
