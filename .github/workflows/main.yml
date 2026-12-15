@@ -23,8 +23,6 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      
-      
       - name: Clean kspVersion override & install dependencies
         run: |
           node -e '
@@ -51,22 +49,11 @@ jobs:
               process.exit(1);
             }
             let text = fs.readFileSync(target, "utf8");
-            // Ensure Bundle is imported if needed
             if (!text.includes("import android.os.Bundle")) {
               text = text.replace("import android.os.Bundle?", "import android.os.Bundle");
             }
             const lines = text.split(/\r?\n/);
 
-            console.log("=== BEFORE 546-551 ===");
-            for (let i = 545; i < 551 && i < lines.length; i++) {
-              console.log(`${i + 1}: ${lines[i]}`);
-            }
-            console.log("=== BEFORE 586-591 ===");
-            for (let i = 585; i < 591 && i < lines.length; i++) {
-              console.log(`${i + 1}: ${lines[i]}`);
-            }
-
-            // Patch line 548: insert " ?: Bundle()" right before "," or ")" after char 45
             if (lines[547] !== undefined && !lines[547].includes("?: Bundle()")) {
               const l = lines[547];
               const idx = l.slice(45).search(/[,)]/);
@@ -76,7 +63,6 @@ jobs:
               }
             }
 
-            // Patch line 588: insert " ?: Bundle()" right before "," or ")" after char 12
             if (lines[587] !== undefined && !lines[587].includes("?: Bundle()")) {
               const l = lines[587];
               const idx = l.slice(12).search(/[,)]/);
@@ -86,53 +72,14 @@ jobs:
               }
             }
 
-            console.log("=== AFTER 548 & 588 ===");
-            console.log(`548: ${lines[547]}`);
-            console.log(`588: ${lines[587]}`);
-
-            fs.writeFileSync(target, lines.join("\n"));
-          '
-      - name: Inspect and clean MusicModule.kt around line 588
-        run: |
-          node -e '
-            const fs = require("fs");
-            const target = "node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/module/MusicModule.kt";
-            if (!fs.existsSync(target)) {
-              console.error("MusicModule.kt not found");
-              process.exit(1);
-            }
-            const lines = fs.readFileSync(target, "utf8").split(/\r?\n/);
-            for (let i = 587; i <= 590 && i < lines.length; i++) {
-              lines[i] = lines[i].replace(/\s*\?:\s*Bundle\(\)/g, "");
-            }
             console.log("=== Lines 580-596 ===");
             for (let i = 579; i < 596 && i < lines.length; i++) {
               console.log(`${i + 1}: ${lines[i]}`);
             }
+
             fs.writeFileSync(target, lines.join("\n"));
           '
-      - name: Patch and inspect MusicModule.kt around line 588
-     run: |
-       node -e '
-         const fs = require("fs");
-         const target = "node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/module/MusicModule.kt";
-         const lines = fs.readFileSync(target, "utf8").split(/\r?\n/);
 
-         // Clean any prior ?: Bundle() on lines 588-590, then add ?: Bundle() before trailing ) on line 588 if present
-         for (let i = 587; i <= 589 && i < lines.length; i++) {
-           lines[i] = lines[i].replace(/\s*\?:\s*Bundle\(\)/g, "");
-         }
-         if (lines[587] && lines[587].includes(")")) {
-           lines[587] = lines[587].replace(/\)(\s*)$/, " ?: Bundle())$1");
-         }
-
-         console.log("=== Lines 580-596 ===");
-         for (let i = 579; i < 596 && i < lines.length; i++) {
-           console.log(`${i + 1}: ${lines[i]}`);
-         }
-         fs.writeFileSync(target, lines.join("\n"));
-       '
-      
       - name: Build Debug APK
         run: |
           cd android
