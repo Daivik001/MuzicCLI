@@ -48,19 +48,11 @@ jobs:
               console.error("MusicModule.kt not found at", target);
               process.exit(1);
             }
-            let text = fs.readFileSync(target, "utf8");
-            if (!text.includes("import android.os.Bundle")) {
-              text = text.replace("import android.os.Bundle?", "import android.os.Bundle");
+            const lines = fs.readFileSync(target, "utf8").split(/\r?\n/);
+            console.log("=== Lines 584-594 ===");
+            for (let i = 583; i < 594 && i < lines.length; i++) {
+              console.log(`${i + 1}: ${lines[i]}`);
             }
-
-            // Fix any remaining Arguments.fromBundle(track.originalItem) without ?: Bundle()
-            text = text.replace(
-              /Arguments\.fromBundle\(\s*([^()\n]+?\.originalItem)\s*\)/g,
-              "Arguments.fromBundle($1 ?: Bundle())"
-            );
-
-            fs.writeFileSync(target, text);
-            console.log("Patched originalItem Bundle? nullability in MusicModule.kt");
           '
 
       - name: Build Debug APK
