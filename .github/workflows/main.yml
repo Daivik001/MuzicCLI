@@ -92,6 +92,26 @@ jobs:
 
             fs.writeFileSync(target, lines.join("\n"));
           '
+      - name: Inspect and clean MusicModule.kt around line 588
+        run: |
+          node -e '
+            const fs = require("fs");
+            const target = "node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/module/MusicModule.kt";
+            if (!fs.existsSync(target)) {
+              console.error("MusicModule.kt not found");
+              process.exit(1);
+            }
+            const lines = fs.readFileSync(target, "utf8").split(/\r?\n/);
+            for (let i = 587; i <= 590 && i < lines.length; i++) {
+              lines[i] = lines[i].replace(/\s*\?:\s*Bundle\(\)/g, "");
+            }
+            console.log("=== Lines 580-596 ===");
+            for (let i = 579; i < 596 && i < lines.length; i++) {
+              console.log(`${i + 1}: ${lines[i]}`);
+            }
+            fs.writeFileSync(target, lines.join("\n"));
+          '
+      
       - name: Build Debug APK
         run: |
           cd android
