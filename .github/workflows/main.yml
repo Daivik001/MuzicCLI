@@ -84,17 +84,12 @@ jobs:
               console.error("settings.gradle.kts not found at", target);
               process.exit(1);
             }
-            let text = fs.readFileSync(target, "utf8");
-            text = text.replace(
-              /id\s*\(\s*["'\'']org\.gradle\.toolchains\.foojay-resolver-convention["'\'']\s*\)[^\n]*/g,
-              "// patched out foojay-resolver-convention"
+            const lines = fs.readFileSync(target, "utf8").split(/\r?\n/);
+            const patched = lines.map(line =>
+              line.includes("foojay-resolver-convention") ? `// ${line}` : line
             );
-            text = text.replace(
-              /plugins\s*\{([^}]*org\.gradle\.toolchains\.foojay-resolver-convention[^\n]*)\}/g,
-              (match, inner) => `plugins { ${inner.replace(/[^\n]*foojay-resolver-convention[^\n]*/g, "// patched out foojay")} }`
-            );
-            fs.writeFileSync(target, text);
-            console.log("Patched foojay-resolver-convention in settings.gradle.kts");
+            fs.writeFileSync(target, patched.join("\n"));
+            console.log("Commented out foojay-resolver-convention lines cleanly");
           '
 
       - name: Build Debug APK
