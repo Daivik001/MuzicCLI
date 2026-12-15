@@ -111,6 +111,27 @@ jobs:
             }
             fs.writeFileSync(target, lines.join("\n"));
           '
+      - name: Patch and inspect MusicModule.kt around line 588
+     run: |
+       node -e '
+         const fs = require("fs");
+         const target = "node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/module/MusicModule.kt";
+         const lines = fs.readFileSync(target, "utf8").split(/\r?\n/);
+
+         // Clean any prior ?: Bundle() on lines 588-590, then add ?: Bundle() before trailing ) on line 588 if present
+         for (let i = 587; i <= 589 && i < lines.length; i++) {
+           lines[i] = lines[i].replace(/\s*\?:\s*Bundle\(\)/g, "");
+         }
+         if (lines[587] && lines[587].includes(")")) {
+           lines[587] = lines[587].replace(/\)(\s*)$/, " ?: Bundle())$1");
+         }
+
+         console.log("=== Lines 580-596 ===");
+         for (let i = 579; i < 596 && i < lines.length; i++) {
+           console.log(`${i + 1}: ${lines[i]}`);
+         }
+         fs.writeFileSync(target, lines.join("\n"));
+       '
       
       - name: Build Debug APK
         run: |
