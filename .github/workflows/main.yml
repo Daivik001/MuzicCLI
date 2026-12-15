@@ -75,6 +75,28 @@ jobs:
             fs.writeFileSync(target, text);
           '
 
+      - name: Patch @react-native/gradle-plugin foojay resolver
+        run: |
+          node -e '
+            const fs = require("fs");
+            const target = "node_modules/@react-native/gradle-plugin/settings.gradle.kts";
+            if (!fs.existsSync(target)) {
+              console.error("settings.gradle.kts not found at", target);
+              process.exit(1);
+            }
+            let text = fs.readFileSync(target, "utf8");
+            text = text.replace(
+              /id\s*\(\s*["'\'']org\.gradle\.toolchains\.foojay-resolver-convention["'\'']\s*\)[^\n]*/g,
+              "// patched out foojay-resolver-convention"
+            );
+            text = text.replace(
+              /plugins\s*\{([^}]*org\.gradle\.toolchains\.foojay-resolver-convention[^\n]*)\}/g,
+              (match, inner) => `plugins { ${inner.replace(/[^\n]*foojay-resolver-convention[^\n]*/g, "// patched out foojay")} }`
+            );
+            fs.writeFileSync(target, text);
+            console.log("Patched foojay-resolver-convention in settings.gradle.kts");
+          '
+
       - name: Build Debug APK
         run: |
           cd android
