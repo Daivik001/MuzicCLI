@@ -50,27 +50,18 @@ jobs:
               console.error("MusicModule.kt not found");
               process.exit(1);
             }
-            const lines = fs.readFileSync(target, "utf8").split(/\r?\n/);
+            let text = fs.readFileSync(target, "utf8");
+            // Undo any prior broken " ?: Bundle()" injection so we patch cleanly from original source
+            text = text.replace(/\s*\?:\s*Bundle\(\)/g, "");
+            const lines = text.split(/\r?\n/);
 
-            function patchLine(lineNumber) {
-              const idx = lineNumber - 1;
-              const line = lines[idx];
-              if (line === undefined || line.includes("?: Bundle()")) return;
-              // Insert " ?: Bundle()" just before the first "," or ")" after column 40
-              const cut = Math.min(40, line.length);
-              const before = line.slice(0, cut);
-              const after = line.slice(cut);
-              const m = after.match(/([,)])/);
-              if (m) {
-                const pos = m.index;
-                lines[idx] = before + after.slice(0, pos) + " ?: Bundle()" + after.slice(pos);
-              } else {
-                lines[idx] = line.trimEnd() + " ?: Bundle()";
+            for (const lineNo of [548, 588]) {
+              const idx = lineNo - 1;
+              if (lines[idx] !== undefined) {
+                // Only add " ?: Bundle()" right before the closing ")" of the line if it does not already have one
+                lines[idx] = lines[idx].replace(/(\))(\s*)$/, " ?: Bundle()$1$2");
               }
             }
-
-            patchLine(548);
-            patchLine(588);
 
             console.log("--- Lines 545-552 ---");
             for (let i = 544; i < 552 && i < lines.length; i++) {
