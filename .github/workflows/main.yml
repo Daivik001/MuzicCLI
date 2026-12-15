@@ -47,34 +47,51 @@ jobs:
             const fs = require("fs");
             const target = "node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/module/MusicModule.kt";
             if (!fs.existsSync(target)) {
-              console.error("MusicModule.kt not found");
+              console.error("MusicModule.kt not found at", target);
               process.exit(1);
             }
             let text = fs.readFileSync(target, "utf8");
-            // Undo any prior broken " ?: Bundle()" injection so we patch cleanly from original source
-            text = text.replace(/\s*\?:\s*Bundle\(\)/g, "");
+            // Ensure Bundle is imported if needed
+            if (!text.includes("import android.os.Bundle")) {
+              text = text.replace("import android.os.Bundle?", "import android.os.Bundle");
+            }
             const lines = text.split(/\r?\n/);
 
-            for (const lineNo of [548, 588]) {
-              const idx = lineNo - 1;
-              if (lines[idx] !== undefined) {
-                // Only add " ?: Bundle()" right before the closing ")" of the line if it does not already have one
-                lines[idx] = lines[idx].replace(/(\))(\s*)$/, " ?: Bundle()$1$2");
+            console.log("=== BEFORE 546-551 ===");
+            for (let i = 545; i < 551 && i < lines.length; i++) {
+              console.log(`${i + 1}: ${lines[i]}`);
+            }
+            console.log("=== BEFORE 586-591 ===");
+            for (let i = 585; i < 591 && i < lines.length; i++) {
+              console.log(`${i + 1}: ${lines[i]}`);
+            }
+
+            // Patch line 548: insert " ?: Bundle()" right before "," or ")" after char 45
+            if (lines[547] !== undefined && !lines[547].includes("?: Bundle()")) {
+              const l = lines[547];
+              const idx = l.slice(45).search(/[,)]/);
+              if (idx !== -1) {
+                const pos = 45 + idx;
+                lines[547] = l.slice(0, pos) + " ?: Bundle()" + l.slice(pos);
               }
             }
 
-            console.log("--- Lines 545-552 ---");
-            for (let i = 544; i < 552 && i < lines.length; i++) {
-              console.log(`${i + 1}: ${lines[i]}`);
+            // Patch line 588: insert " ?: Bundle()" right before "," or ")" after char 12
+            if (lines[587] !== undefined && !lines[587].includes("?: Bundle()")) {
+              const l = lines[587];
+              const idx = l.slice(12).search(/[,)]/);
+              if (idx !== -1) {
+                const pos = 12 + idx;
+                lines[587] = l.slice(0, pos) + " ?: Bundle()" + l.slice(pos);
+              }
             }
-            console.log("--- Lines 585-592 ---");
-            for (let i = 584; i < 592 && i < lines.length; i++) {
-              console.log(`${i + 1}: ${lines[i]}`);
-            }
+
+            console.log("=== AFTER 548 & 588 ===");
+            console.log(`548: ${lines[547]}`);
+            console.log(`588: ${lines[587]}`);
 
             fs.writeFileSync(target, lines.join("\n"));
           '
-
       - name: Build Debug APK
         run: |
           cd android
