@@ -23,9 +23,20 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install dependencies
+      - name: Clean kspVersion override & install AsyncStorage 1.24.0
         run: |
-          npm install --no-audit --no-fund
+          node -e '
+            const fs = require("fs");
+            const p = "android/gradle.properties";
+            if (fs.existsSync(p)) {
+              const cleaned = fs.readFileSync(p, "utf8")
+                .split(/\r?\n/)
+                .filter(line => !line.includes("AsyncStorage_next_kspVersion"))
+                .join("\n");
+              fs.writeFileSync(p, cleaned + "\n");
+            }
+          '
+          rm -f package-lock.json
           npm install @react-native-async-storage/async-storage@1.24.0 --no-audit --no-fund
 
       - name: Build Debug APK
