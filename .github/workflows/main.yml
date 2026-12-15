@@ -149,7 +149,7 @@ jobs:
             --assets-dest android/app/src/main/res
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug -PnewArchEnabled=false
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
