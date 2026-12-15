@@ -23,6 +23,8 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      
+      
       - name: Clean kspVersion override & install dependencies
         run: |
           node -e '
@@ -41,22 +43,32 @@ jobs:
 
       - name: Patch react-native-track-player Bundle nullability for Kotlin 2.3
         run: |
-          node -e '
-            const fs = require("fs");
-            const target = "node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/module/MusicModule.kt";
-            if (!fs.existsSync(target)) {
-              console.error("MusicModule.kt not found");
-              process.exit(1);
-            }
-            const lines = fs.readFileSync(target, "utf8").split(/\r?\n/);
-            for (const lineNo of [548, 588]) {
-              const idx = lineNo - 1;
-              if (lines[idx] !== undefined && !lines[idx].includes("?: Bundle()")) {
-                lines[idx] = lines[idx].replace(/(\b\w+(?:\.\w+)*)\s*([,\)])/, "$1 ?: Bundle()$2");
-              }
-            }
-            fs.writeFileSync(target, lines.join("\n"));
-          '
+           node -e '
+             const fs = require("fs");
+             const target = "node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/module/MusicModule.kt";
+             if (!fs.existsSync(target)) {
+             console.error("MusicModule.kt not found");
+             process.exit(1);
+             }
+             const lines = fs.readFileSync(target, "utf8").split(/\r?\n/);
+             console.log("--- Line 588 before ---");
+             for (let i = 584; i <= 592 && i < lines.length; i++) {
+             console.log(`${i + 1}: ${lines[i]}`);
+             }
+             const idx = 587; // line 588 (0-indexed)
+             if (lines[idx] !== undefined && !lines[idx].includes("?: Bundle()")) {
+             const trimmed = lines[idx].trimEnd();
+             const match = trimmed.match(/^(.*?)([,)])(\s*)$/);
+             if (match) {
+               lines[idx] = `${match[1]} ?: Bundle()${match[2]}${match[3]}`;
+             } else {
+               lines[idx] = `${trimmed} ?: Bundle()`;
+             }
+           }
+           console.log("--- Line 588 after ---");
+           console.log(`588: ${lines[idx]}`);
+           fs.writeFileSync(target, lines.join("\n"));
+           '
 
       - name: Build Debug APK
         run: |
