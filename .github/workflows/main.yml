@@ -48,11 +48,31 @@ jobs:
               console.error("MusicModule.kt not found at", target);
               process.exit(1);
             }
-            const lines = fs.readFileSync(target, "utf8").split(/\r?\n/);
+            let text = fs.readFileSync(target, "utf8");
+            if (!text.includes("import android.os.Bundle")) {
+              text = text.replace("import android.os.Bundle?", "import android.os.Bundle");
+            }
+
+            // Add "?: Bundle()" to any originalItem expression inside Arguments.fromBundle(...)
+            text = text.replace(
+              /(Arguments\.fromBundle\([\s\S]*?\.originalItem)(\s*(?:\?:[^)\n]+)?\s*\))/g,
+              (match, prefix, suffix) => {
+                if (prefix.includes("?: Bundle()") || suffix.includes("?: Bundle()")) return match;
+                return `${prefix} ?: Bundle()${suffix}`;
+              }
+            );
+
+            const lines = text.split(/\r?\n/);
+            console.log("=== Lines 545-552 ===");
+            for (let i = 544; i < 552 && i < lines.length; i++) {
+              console.log(`${i + 1}: ${lines[i]}`);
+            }
             console.log("=== Lines 584-594 ===");
             for (let i = 583; i < 594 && i < lines.length; i++) {
               console.log(`${i + 1}: ${lines[i]}`);
             }
+
+            fs.writeFileSync(target, text);
           '
 
       - name: Build Debug APK
