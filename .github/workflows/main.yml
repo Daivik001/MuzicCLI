@@ -23,17 +23,23 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Clean kspVersion override & install dependencies
+      - name: Clean gradle.properties & install dependencies
         run: |
           node -e '
             const fs = require("fs");
             const p = "android/gradle.properties";
             if (fs.existsSync(p)) {
-              const cleaned = fs.readFileSync(p, "utf8")
+              let lines = fs.readFileSync(p, "utf8")
                 .split(/\r?\n/)
-                .filter(line => !line.includes("AsyncStorage_next_kspVersion"))
-                .join("\n");
-              fs.writeFileSync(p, cleaned + "\n");
+                .filter(line => !line.includes("AsyncStorage_next_kspVersion"));
+              if (lines.some(line => /^newArchEnabled\s*=/.test(line))) {
+                lines = lines.map(line =>
+                  /^newArchEnabled\s*=/.test(line) ? "newArchEnabled=false" : line
+                );
+              } else {
+                lines.push("newArchEnabled=false");
+              }
+              fs.writeFileSync(p, lines.join("\n") + "\n");
             }
           '
           rm -f package-lock.json
@@ -53,7 +59,6 @@ jobs:
               text = text.replace("import android.os.Bundle?", "import android.os.Bundle");
             }
 
-            // Add "?: Bundle()" to any originalItem expression inside Arguments.fromBundle(...)
             text = text.replace(
               /(Arguments\.fromBundle\([\s\S]*?\.originalItem)(\s*(?:\?:[^)\n]+)?\s*\))/g,
               (match, prefix, suffix) => {
@@ -62,17 +67,8 @@ jobs:
               }
             );
 
-            const lines = text.split(/\r?\n/);
-            console.log("=== Lines 545-552 ===");
-            for (let i = 544; i < 552 && i < lines.length; i++) {
-              console.log(`${i + 1}: ${lines[i]}`);
-            }
-            console.log("=== Lines 584-594 ===");
-            for (let i = 583; i < 594 && i < lines.length; i++) {
-              console.log(`${i + 1}: ${lines[i]}`);
-            }
-
             fs.writeFileSync(target, text);
+            console.log("Patched MusicModule.kt successfully");
           '
 
       - name: Patch @react-native/gradle-plugin foojay resolver
