@@ -92,6 +92,32 @@ jobs:
             console.log("Commented out foojay-resolver-convention lines cleanly");
           '
 
+      - name: Fix AndroidManifest MusicService exported conflict
+        run: |
+          node -e '
+            const fs = require("fs");
+            const manifestPath = "android/app/src/main/AndroidManifest.xml";
+            let xml = fs.readFileSync(manifestPath, "utf8");
+
+            if (!xml.includes("xmlns:tools=")) {
+              xml = xml.replace(
+                /<manifest\b/,
+                "<manifest xmlns:tools=\"http://schemas.android.com/tools\""
+              );
+            }
+
+            xml = xml.replace(
+              /(<service\b[^>]*com\.doublesymmetry\.trackplayer\.service\.MusicService[^>]*?)(\/?>)/s,
+              (match, head, tail) => {
+                if (head.includes("tools:replace=")) return match;
+                return `${head} tools:replace="android:exported"${tail}`;
+              }
+            );
+
+            fs.writeFileSync(manifestPath, xml);
+            console.log("Updated AndroidManifest.xml for MusicService tools:replace");
+          '
+
       - name: Build Debug APK
         run: |
           cd android
