@@ -23,7 +23,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Clean kspVersion override & install AsyncStorage 1.24.0
+      - name: Clean kspVersion override & install dependencies
         run: |
           node -e '
             const fs = require("fs");
@@ -38,6 +38,25 @@ jobs:
           '
           rm -f package-lock.json
           npm install @react-native-async-storage/async-storage@1.24.0 --no-audit --no-fund
+
+      - name: Patch react-native-track-player Bundle nullability for Kotlin 2.3
+        run: |
+          node -e '
+            const fs = require("fs");
+            const target = "node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/module/MusicModule.kt";
+            if (!fs.existsSync(target)) {
+              console.error("MusicModule.kt not found");
+              process.exit(1);
+            }
+            const lines = fs.readFileSync(target, "utf8").split(/\r?\n/);
+            for (const lineNo of [548, 588]) {
+              const idx = lineNo - 1;
+              if (lines[idx] !== undefined && !lines[idx].includes("?: Bundle()")) {
+                lines[idx] = lines[idx].replace(/(\b\w+(?:\.\w+)*)\s*([,\)])/, "$1 ?: Bundle()$2");
+              }
+            }
+            fs.writeFileSync(target, lines.join("\n"));
+          '
 
       - name: Build Debug APK
         run: |
