@@ -54,6 +54,12 @@ jobs:
             }
             const lines = text.split(/\r?\n/);
 
+            // Clean any prior broken ?: Bundle() on lines 587-591
+            for (let i = 586; i <= 590 && i < lines.length; i++) {
+              lines[i] = lines[i].replace(/\s*\?:\s*Bundle\(\)/g, "");
+            }
+
+            // Patch line 548 if still needed
             if (lines[547] !== undefined && !lines[547].includes("?: Bundle()")) {
               const l = lines[547];
               const idx = l.slice(45).search(/[,)]/);
@@ -63,13 +69,9 @@ jobs:
               }
             }
 
-            if (lines[587] !== undefined && !lines[587].includes("?: Bundle()")) {
-              const l = lines[587];
-              const idx = l.slice(12).search(/[,)]/);
-              if (idx !== -1) {
-                const pos = 12 + idx;
-                lines[587] = l.slice(0, pos) + " ?: Bundle()" + l.slice(pos);
-              }
+            // Patch line 588 only if a bundle-related argument is present
+            if (lines[587] !== undefined && /bundle/i.test(lines[587]) && !lines[587].includes("?: Bundle()")) {
+              lines[587] = lines[587].replace(/(\b\w*bundle\w*)\s*([,)])/i, "$1 ?: Bundle()$2");
             }
 
             console.log("=== Lines 580-596 ===");
