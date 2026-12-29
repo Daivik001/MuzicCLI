@@ -49,71 +49,59 @@ jobs:
           fi
           npm install react-native-linear-gradient @react-native-async-storage/async-storage@1.24.0 --no-audit --no-fund
 
-      
-
-      - name: Patch react-native-track-player Bundle nullability for Kotlin 2.3
+      - name: Patch MusicModule.kt & verify brace balance
         run: |
           node -e '
             const fs = require("fs");
-            const target = "node_modules/react-native-track-player/android/src/main/java/com/doublesymmetry/trackplayer/module/MusicModule.kt";
-            if (!fs.existsSync(target)) {
-              console.error("MusicModule.kt not found at", target);
-              process.exit(1);
-            }
-            let text = fs.readFileSync(target, "utf8");
-            if (!text.includes("import android.os.Bundle")) {
-              text = text.replace("import android.os.Bundle?", "import android.os.Bundle");
-            }
-
-            text = text.replace(
-              /(Arguments\.fromBundle\([\s\S]*?\.originalItem)(\s*(?:\?:[^)\n]+)?\s*\))/g,
-              (match, prefix, suffix) => {
-                if (prefix.includes("?: Bundle()") || suffix.includes("?: Bundle()")) return match;
-                return `${prefix} ?: Bundle()${suffix}`;
-              }
-            );
-
-            fs.writeFileSync(target, text);
-            console.log("Patched MusicModule.kt successfully");
-          '
-
-      - name: Patch MusicModule.kt for TurboModules
-        run: |
-            node -e '
-            const fs = require("fs");
             const path = require("path");
+
             function findFile(dir, name) {
-             if (!fs.existsSync(dir)) return null;
-             for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              if (!fs.existsSync(dir)) return null;
+              for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
                 const full = path.join(dir, entry.name);
                 if (entry.isDirectory()) {
-                const found = findFile(full, name);
-                if (found) return found;
+                  const found = findFile(full, name);
+                  if (found) return found;
                 } else if (entry.name === name) {
-              return full;
+                  return full;
+                }
               }
-              }
-            return null;
+              return null;
             }
+
             const target = findFile("node_modules/react-native-track-player", "MusicModule.kt");
             if (!target) {
               console.error("MusicModule.kt not found under node_modules/react-native-track-player");
               process.exit(1);
             }
+
             let text = fs.readFileSync(target, "utf8");
             text = text.replace("import android.os.Bundle?", "import android.os.Bundle");
             text = text.replace(
-            /(Arguments\.fromBundle\([\s\S]*?\.originalItem)(\s*(?:\?:[^)\n]+)?\s*\))/g,
-            (m, a, b) => (a + b).includes("?: Bundle()") ? m : `${a} ?: Bundle()${b}`
+              /(Arguments\.fromBundle\([\s\S]*?\.originalItem)(\s*(?:\?:[^)\n]+)?\s*\))/g,
+              (m, a, b) => (a + b).includes("?: Bundle()") ? m : `${a} ?: Bundle()${b}`
             );
-            text = text.replace(
-            /(@ReactMethod[^\n]*\n(?:\s*fun\s+\w+\([^)]*\)))(\s*=\s*scope\.launch\s*\{)/g,
-            "$1: Unit {\n        scope.launch {"
-            );
-            fs.writeFileSync(target, text);
+
+            let balance = 0;
+            for (const ch of text) {
+              if (ch === "{") balance++;
+              else if (ch === "}") balance--;
+            }
+
             console.log("Patched:", target);
-              '
-          
+            console.log("Brace balance before fix:", balance);
+
+            if (balance > 0) {
+              text = text.trimEnd() + "\n" + "}\n".repeat(balance);
+              console.log("Appended closing braces:", balance);
+            } else if (balance < 0) {
+              console.error("Negative brace balance detected in MusicModule.kt");
+              process.exit(1);
+            }
+
+            fs.writeFileSync(target, text);
+          '
+
       - name: Patch @react-native/gradle-plugin foojay resolver
         run: |
           node -e '
