@@ -42,8 +42,12 @@ jobs:
               fs.writeFileSync(p, lines.join("\n") + "\n");
             }
           '
-          rm -f package-lock.json
-          npm install @react-native-async-storage/async-storage@1.24.0 --no-audit --no-fund
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+          npm install react-native-linear-gradient @react-native-async-storage/async-storage@1.24.0 --no-audit --no-fund
 
       - name: Patch react-native-track-player Bundle nullability for Kotlin 2.3
         run: |
