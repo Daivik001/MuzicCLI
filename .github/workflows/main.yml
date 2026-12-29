@@ -49,6 +49,8 @@ jobs:
           fi
           npm install react-native-linear-gradient @react-native-async-storage/async-storage@1.24.0 --no-audit --no-fund
 
+      
+
       - name: Patch react-native-track-player Bundle nullability for Kotlin 2.3
         run: |
           node -e '
@@ -75,6 +77,43 @@ jobs:
             console.log("Patched MusicModule.kt successfully");
           '
 
+      - name: Patch MusicModule.kt for TurboModules
+        run: |
+            node -e '
+            const fs = require("fs");
+            const path = require("path");
+            function findFile(dir, name) {
+             if (!fs.existsSync(dir)) return null;
+             for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                const full = path.join(dir, entry.name);
+                if (entry.isDirectory()) {
+                const found = findFile(full, name);
+                if (found) return found;
+                } else if (entry.name === name) {
+              return full;
+              }
+              }
+            return null;
+            }
+            const target = findFile("node_modules/react-native-track-player", "MusicModule.kt");
+            if (!target) {
+              console.error("MusicModule.kt not found under node_modules/react-native-track-player");
+              process.exit(1);
+            }
+            let text = fs.readFileSync(target, "utf8");
+            text = text.replace("import android.os.Bundle?", "import android.os.Bundle");
+            text = text.replace(
+            /(Arguments\.fromBundle\([\s\S]*?\.originalItem)(\s*(?:\?:[^)\n]+)?\s*\))/g,
+            (m, a, b) => (a + b).includes("?: Bundle()") ? m : `${a} ?: Bundle()${b}`
+            );
+            text = text.replace(
+            /(@ReactMethod[^\n]*\n(?:\s*fun\s+\w+\([^)]*\)))(\s*=\s*scope\.launch\s*\{)/g,
+            "$1: Unit {\n        scope.launch {"
+            );
+            fs.writeFileSync(target, text);
+            console.log("Patched:", target);
+              '
+          
       - name: Patch @react-native/gradle-plugin foojay resolver
         run: |
           node -e '
